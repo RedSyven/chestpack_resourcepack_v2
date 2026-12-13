@@ -72,11 +72,48 @@ layout(location = 0) out vec4 fragColor;
 // nearest hit wins); cracks are not.
 #define RTA_EDGE 1e-4
 
+// Render-bounds debug: uncomment to see where the proxy ray casting runs.
+// The armor model still draws normally; around it, dithered overlays show
+//   grey dots        proxy fragments (every pixel the proxies rasterize; most
+//                    stop at the cheap owner test)
+//   sparse stripes   the box grown by the protrusion: pixels whose ray is
+//                    searched, coloured by the owning face
+//                    (DOWN white, UP grey, WEST red, NORTH green, EAST blue, SOUTH yellow)
+//   dense stripes    rays that also hit the body part's model bounds and walk
+//                    its BVH but find nothing
+// Large striped areas around a model mean its protrusion (how far it reaches
+// past the vanilla armor box) is making every one of those pixels pay.
+#define RTA_DEBUG_BOUNDS
+
 // Debug builds colour each rejected fragment by the stage that rejected it.
 #if defined(RTA_DEBUG) && !defined(OIT_ALPHA_ONLY)
 #define RTA_REJECT(r, g, b) { fragColor = vec4(r, g, b, 1.0); gl_FragDepth = gl_FragCoord.z; return; }
+#elif defined(RTA_DEBUG_BOUNDS) && !defined(OIT_ALPHA_ONLY)
+int rtaDbgStage = 0;       // 0 proxy, 1 owner (grown box), 2 model bounds
+int rtaDbgFace = 0;
+bool rta_debug_bounds() {
+    ivec2 px = ivec2(gl_FragCoord.xy);
+    vec3 faceColor = rtaDbgFace == 0 ? vec3(1.0) : rtaDbgFace == 1 ? vec3(0.5)
+                   : rtaDbgFace == 2 ? vec3(0.95, 0.2, 0.2) : rtaDbgFace == 3 ? vec3(0.2, 0.85, 0.3)
+                   : rtaDbgFace == 4 ? vec3(0.25, 0.45, 1.0) : vec3(0.95, 0.85, 0.1);
+    bool on;
+    vec3 c;
+    if (rtaDbgStage == 0) { on = (px.x & 3) == 0 && (px.y & 3) == 0; c = vec3(0.6); }
+    else if (rtaDbgStage == 1) { on = ((px.x + px.y) & 7) == 0; c = faceColor; }
+    else { on = ((px.x + px.y) & 3) == 0 || ((px.x - px.y) & 7) == 0; c = faceColor; }
+    if (!on) return false;
+    fragColor = vec4(c, 1.0);
+    gl_FragDepth = gl_FragCoord.z;
+    return true;
+}
+#define RTA_REJECT(r, g, b) { if (rta_debug_bounds()) return; discard; }
 #else
 #define RTA_REJECT(r, g, b) discard
+#endif
+#if defined(RTA_DEBUG_BOUNDS) && !defined(RTA_DEBUG) && !defined(OIT_ALPHA_ONLY)
+#define RTA_DBG(stmt) stmt;
+#else
+#define RTA_DBG(stmt)
 #endif
 
 // Upper bound on clusters (8 triangles each) scanned per part; loops must be bounded.
@@ -174,6 +211,7 @@ void rta_fragment(vec4 dWx, vec4 dWy, vec4 dUx, vec4 dUy, vec4 dVx, vec4 dVy,
     vec4 rect = vec4(min(min(T[0], T[1]), T[2]), max(max(T[0], T[1]), T[2]));
     int kind, face;
     if (!rta_identify(rect, kind, face)) RTA_REJECT(1, 1, 0);
+    RTA_DBG(rtaDbgFace = face)
 
     // 2. Exact texel -> world Jacobian of the vanilla face from its corners.
     vec2 dt1 = T[1] - T[0], dt2 = T[2] - T[0];
@@ -274,6 +312,7 @@ void rta_fragment(vec4 dWx, vec4 dWy, vec4 dUx, vec4 dUy, vec4 dVx, vec4 dVy,
         vec3 owner = (exitDepth >= 0.0 && exitDepth <= 1.0) || tb.x <= 0.0 ? exitN : enterN;
         if (dot(owner, N) < 0.5) RTA_REJECT(1, 0, 1);
     }
+    RTA_DBG(rtaDbgStage = 1)
 
     // 6. Model part riding this box (left limbs are the mirrored ones).
     int part = kind == 0 ? 1 : kind == 1 ? 0
@@ -293,6 +332,7 @@ void rta_fragment(vec4 dWx, vec4 dWy, vec4 dUx, vec4 dUy, vec4 dVx, vec4 dVy,
     vec3 pad = vec3(1e-3 * (1.0 + length(qhi - qlo))) + qs;
     vec2 tp = rta_slab(oL, dL, qlo - pad, qhi + pad, enterN, exitN);
     if (tp.y < max(tp.x, tFloor)) RTA_REJECT(0.5, 0.5, 0.5);
+    RTA_DBG(rtaDbgStage = 2)
 
     // 7. Nearest alpha-tested hit (Moller-Trumbore in model space), front to
     //    back through the part's BVH, skipping boxes that start behind the
