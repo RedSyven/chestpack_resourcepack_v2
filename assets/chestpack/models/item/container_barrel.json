@@ -1,0 +1,35 @@
+{
+  "parent": "minecraft:block/barrel",
+  "display": {
+    "gui": {
+      "rotation": [0, 0, 0],
+      "translation": [0, -2.13, 0],
+      "scale": [0.376, 0.376, 0.376]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0.985, 0.5],
+      "scale": [0.188, 0.188, 0.188]
+    },
+    "head": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 10.97, 6],
+      "scale": [0.376, 0.376, 0.376]
+    },
+    "thirdperson_righthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 1.75, 1.5],
+      "scale": [0.219, 0.219, 0.219]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -90, 25],
+      "translation": [0, -0.32, 1],
+      "scale": [0.4725, 0.4725, 0.4725]
+    },
+    "fixed": {
+      "rotation": [0, 180, 0],
+      "translation": [0, -1.92, -1],
+      "scale": [0.3675, 0.3675, 0.3675]
+    }
+  }
+}

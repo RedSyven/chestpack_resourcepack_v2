@@ -1,0 +1,28 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "chestpack:empty_0",
+        "dyeable": {}
+      },
+      {
+        "texture": "chestpack:empty_1",
+        "dyeable": {}
+      },
+      {
+        "texture": "chestpack:pink_0"
+      },
+      {
+        "texture": "chestpack:pink_1"
+      }
+    ]
+  },
+  "trim_overrides": [
+    { "palette": "chestpack:trim/quartz",      "when": { "material": "minecraft:quartz" } },
+    { "palette": "chestpack:trim/iron",      "when": { "material": "minecraft:iron" } },
+    { "palette": "chestpack:trim/gold",      "when": { "material": "minecraft:gold" } },
+    { "palette": "chestpack:trim/copper",    "when": { "material": "minecraft:copper" } },
+    { "palette": "chestpack:trim/diamond",   "when": { "material": "minecraft:diamond" } },
+    { "palette": "chestpack:trim/netherite", "when": { "material": "minecraft:netherite" } }
+  ]
+}

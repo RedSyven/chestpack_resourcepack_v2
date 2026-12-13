@@ -1,0 +1,782 @@
+{
+    "model": {
+        "type": "minecraft:composite",
+        "models": [
+            {
+                "type": "minecraft:model",
+                "model": "chestpack:item/base"
+            },
+            {
+                "type": "minecraft:condition",
+                "property": "minecraft:component",
+                "predicate": "minecraft:enchantments",
+                "value": [
+                    {
+                        "enchantments": "chestpack:fireproof"
+                    }
+                ],
+                "on_true": {
+                    "type": "minecraft:model",
+                "model": "chestpack:item/fireproof"
+                },
+                "on_false": {
+                    "type": "minecraft:empty"
+                }
+            },
+            {
+                "type": "minecraft:select",
+                "property": "minecraft:trim_material",
+                "cases": [
+                    {
+                        "when": "minecraft:iron",
+                        "model": {
+                            "type": "minecraft:model",
+                            "model": "chestpack:item/armor_overlay/iron"
+                        }
+                    },
+                    {
+                        "when": "minecraft:gold",
+                        "model": {
+                            "type": "minecraft:model",
+                            "model": "chestpack:item/armor_overlay/gold"
+                        }
+                    },
+                    {
+                        "when": "minecraft:copper",
+                        "model": {
+                            "type": "minecraft:model",
+                            "model": "chestpack:item/armor_overlay/copper"
+                        }
+                    },
+                    {
+                        "when": "minecraft:diamond",
+                        "model": {
+                            "type": "minecraft:model",
+                            "model": "chestpack:item/armor_overlay/diamond"
+                        }
+                    },
+                    {
+                        "when": "minecraft:netherite",
+                        "model": {
+                            "type": "minecraft:model",
+                            "model": "chestpack:item/armor_overlay/netherite"
+                        }
+                    },
+                    {
+                        "when": "minecraft:quartz",
+                        "model": {
+                            "type": "minecraft:model",
+                            "model": "chestpack:item/armor_overlay/chainmail"
+                        }
+                    }
+                ],
+                "fallback": {
+                    "type": "minecraft:empty"
+                }
+            },
+            {
+                "type": "minecraft:select",
+                "property": "minecraft:custom_model_data",
+                "index": 0,
+                "cases": [
+                    {
+                        "when": [
+                            "empty"
+                        ],
+                        "model": {
+                            "type": "minecraft:empty"
+                        }
+                    },
+                    {
+                        "when": "trapped_chest",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:chest",
+                                "texture": "minecraft:trapped"
+                            }
+                        }
+                    },
+                    {
+                        "when": "barrel",
+                        "model": {
+                            "type": "minecraft:model",
+                            "model": "chestpack:item/container_barrel"
+                        }
+                    },
+                    {
+                        "when": "ender_chest",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:chest",
+                                "texture": "minecraft:ender"
+                            }
+                        }
+                    },
+                    {
+                        "when": [
+                            "copper_chest",
+                            "waxed_copper_chest"
+                        ],
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:chest",
+                                "texture": "minecraft:copper"
+                            }
+                        }
+                    },
+                    {
+                        "when": [
+                            "exposed_copper_chest",
+                            "waxed_exposed_copper_chest"
+                        ],
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:chest",
+                                "texture": "minecraft:copper_exposed"
+                            }
+                        }
+                    },
+                    {
+                        "when": [
+                            "weathered_copper_chest",
+                            "waxed_weathered_copper_chest"
+                        ],
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:chest",
+                                "texture": "minecraft:copper_weathered"
+                            }
+                        }
+                    },
+                    {
+                        "when": [
+                            "oxidized_copper_chest",
+                            "waxed_oxidized_copper_chest"
+                        ],
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:chest",
+                                "texture": "minecraft:copper_oxidized"
+                            }
+                        }
+                    },
+                    {
+                        "when": "shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "white_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_white"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "orange_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_orange"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "magenta_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_magenta"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "light_blue_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_light_blue"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "yellow_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_yellow"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "lime_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_lime"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "pink_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_pink"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "gray_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_gray"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "light_gray_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_light_gray"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "cyan_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_cyan"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "purple_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_purple"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "blue_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_blue"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "brown_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_brown"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "green_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_green"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "red_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_red"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "when": "black_shulker_box",
+                        "model": {
+                            "type": "minecraft:special",
+                            "base": "chestpack:item/container",
+                            "model": {
+                                "type": "minecraft:shulker_box",
+                                "texture": "minecraft:shulker_black"
+                            },
+                            "transformation": {
+                                "left_rotation": [
+                                    1.0,
+                                    0.0,
+                                    0.0,
+                                    0.0
+                                ],
+                                "right_rotation": [
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    1.0
+                                ],
+                                "scale": [
+                                    0.9,
+                                    0.9,
+                                    0.9
+                                ],
+                                "translation": [
+                                    0.5,
+                                    1.33,
+                                    0.5
+                                ]
+                            }
+                        }
+                    }
+                ],
+                "fallback": {
+                    "type": "minecraft:special",
+                    "base": "chestpack:item/container",
+                    "model": {
+                        "type": "minecraft:chest",
+                        "texture": "minecraft:normal"
+                    }
+                }
+            }
+        ]
+    }
+}

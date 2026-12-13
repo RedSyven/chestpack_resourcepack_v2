@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "chestpack:item/armor_overlay/iron"
+	}
+}
