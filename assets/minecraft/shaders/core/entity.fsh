@@ -11,7 +11,7 @@
 #include <minecraft:dynamictransforms.glsl>
 #include <minecraft:projection.glsl>
 #include <minecraft:oit.glsl>
-#include <minecraft:raycast_armor.glsl>
+#include <minecraft:rta.glsl>
 
 uniform sampler2D Sampler0;
 
@@ -55,6 +55,7 @@ layout(location = 10) in vec4 rtaSlotY;
 layout(location = 11) in vec4 rtaSlotZ;
 layout(location = 12) in vec4 rtaProxyNx;
 layout(location = 13) in vec2 rtaNyz;
+layout(location = 14) flat in vec4 rtaCamPush;
 
 #ifndef OIT_ALPHA_ONLY
 layout(location = 0) out vec4 fragColor;
@@ -79,7 +80,7 @@ layout(location = 0) out vec4 fragColor;
 #endif
 
 // Upper bound on clusters (8 triangles each) scanned per part; loops must be bounded.
-#define RTA_MAX_CLUSTERS 1024
+#define RTA_STACK 24          // BVH depth limit (1024 leaves per part need 10)
 
 vec4 calculateFinalColorAt(vec4 color, float sphericalDistance, float cylindricalDistance) {
     #ifndef NO_OVERLAY
@@ -111,7 +112,7 @@ vec4 calculateFinalColor(vec4 color) {
 }
 
 float rta_device_depth(vec3 world) {
-    vec4 clip = ProjMat * ModelViewMat * vec4(world, 1.0);
+    vec4 clip = ProjMat * (ModelViewMat * vec4(world, 1.0));
     float ndc = clip.z / clip.w;
     #ifdef RENDERPEARL_DEPTH_IS_ZERO_TO_ONE
     return ndc;
@@ -167,13 +168,9 @@ void rta_fragment(vec4 dWx, vec4 dWy, vec4 dUx, vec4 dUy, vec4 dVx, vec4 dVy,
         n++;
     }
     if (n != 3) RTA_REJECT(1, 0.5, 0);
-    RtaHeader header = rta_header(Sampler0);
     bool ortho = ProjMat[3][3] == 1.0;
-    // Exact re-test of the vertex stage's face drop (smaller margin): only
-    // faces with the camera on their inner side can be a ray's exit face.
-    vec3 camW = (inverse(ModelViewMat) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-    if (!ortho && rta_camera_side(vec3(rtaProxyNx.w, rtaNyz), P[0], camW, rta_push(header))
-                  > RTA_REJECT_MARGIN(header.scaleBound)) RTA_REJECT(0.6, 0.2, 0.2);
+    vec3 camW = rtaCamPush.xyz;
+    float push = rtaCamPush.w;
     vec4 rect = vec4(min(min(T[0], T[1]), T[2]), max(max(T[0], T[1]), T[2]));
     int kind, face;
     if (!rta_identify(rect, kind, face)) RTA_REJECT(1, 1, 0);
@@ -185,6 +182,32 @@ void rta_fragment(vec4 dWx, vec4 dWy, vec4 dUx, vec4 dUy, vec4 dVx, vec4 dVy,
     vec3 dp1 = P[1] - P[0], dp2 = P[2] - P[0];
     vec3 JuT = (dp1 * dt2.y - dp2 * dt1.y) / detT;   // world per texel along u
     vec3 JvT = (dp2 * dt1.x - dp1 * dt2.x) / detT;   // world per texel along v
+    vec3 cornerWorld = P[0] + JuT * (rect.x - T[0].x) + JvT * (rect.y - T[0].y);
+
+    // Cheap owner test (perspective). The proxy lies in this face's pushed
+    // plane, so this fragment is where the view ray crosses that plane, and the
+    // ray's EXIT face (the owner, step 5) is the face whose grown rectangle
+    // contains the crossing. Most proxy fragments fail here, before any texture
+    // read or frame construction. The exact test in step 5 still decides.
+    if (!ortho) {
+        // Faces with the camera outside their pushed plane are never an exit face
+        // (margin below the vertex stage drop margin, so nothing it kept is lost).
+        if (rta_camera_side(vec3(rtaProxyNx.w, rtaNyz), P[0], camW, push) > 0.01) RTA_REJECT(0.6, 0.2, 0.2);
+        // The proxy plane is built from the 8-bit vertex normal, so intersect
+        // the view ray with the exact pushed plane from the recovered corners.
+        float lu = dot(JuT, JuT), lv = dot(JvT, JvT);
+        vec3 nT = normalize(cross(JuT, JvT));
+        if (dot(nT, vec3(rtaProxyNx.w, rtaNyz)) < 0.0) nT = -nT;
+        vec3 ray = rtaProxyNx.xyz - camW;
+        float denom = dot(ray, nT);
+        if (denom > 1e-6 * length(ray)) {                              // grazing rays: leave it to step 5
+            vec3 d = camW + ray * (dot(cornerWorld + nT * push - camW, nT) / denom) - cornerWorld;
+            vec2 uvIn = vec2(dot(d, JuT) / lu, dot(d, JvT) / lv);     // texels from the rect corner
+            vec2 margin = push * inversesqrt(vec2(lu, lv)) + 0.05;    // push in texels, plus slack
+            if (any(lessThan(uvIn, -margin)) || any(greaterThan(uvIn, rect.zw - rect.xy + margin))) RTA_REJECT(0.9, 0.5, 0.1);
+        }
+    }
+    RtaHeader header = rta_header(Sampler0);
 
     // 3. Box geometry and the local -> world similarity (rotation, uniform
     //    scale, translation; mirroring and reflection resolved below).
@@ -212,7 +235,6 @@ void rta_fragment(vec4 dWx, vec4 dWy, vec4 dUx, vec4 dUy, vec4 dVx, vec4 dVy,
     A = rta_frame(JuT, JvT, Lu, Lv, detR, scale);
     if (!(scale > 0.0)) RTA_REJECT(0, 1, 1);
 
-    vec3 cornerWorld = P[0] + JuT * (rect.x - T[0].x) + JvT * (rect.y - T[0].y);
     vec3 center = cornerWorld - A * L0;
     mat3 Ainv = transpose(A) / (scale * scale);
 
@@ -245,7 +267,7 @@ void rta_fragment(vec4 dWx, vec4 dWy, vec4 dUx, vec4 dUy, vec4 dVx, vec4 dVy,
     if (ortho) {
         if (face != 3) RTA_REJECT(0, 0, 1);
     } else {
-        vec3 grow = hb + vec3(rta_push(header) / scale);
+        vec3 grow = hb + vec3(push / scale);
         vec2 tb = rta_slab(oL, dL, -grow, grow, enterN, exitN);
         if (tb.y < max(tb.x, 0.0)) RTA_REJECT(0.5, 0, 1);
         float exitDepth = rta_device_depth(orgW + dirW * tb.y);
@@ -257,28 +279,28 @@ void rta_fragment(vec4 dWx, vec4 dWy, vec4 dUx, vec4 dUy, vec4 dVx, vec4 dVy,
     int part = kind == 0 ? 1 : kind == 1 ? 0
              : kind == 2 ? (mirror ? 3 : 2)
              : ((header.flags & 1) != 0 ? (mirror ? 7 : 6) : (mirror ? 5 : 4));
-    int width = textureSize(Sampler0, 0).x;
-    int firstCluster = int(rta_stream(Sampler0, width, part * 8));
-    int clusterCount = int(rta_stream(Sampler0, width, part * 8 + 1));
-    if (clusterCount <= 0) RTA_REJECT(1, 1, 1);
+    int sh = header.shift;
+    int tableAt = part * 8;
+    uint ref = rta_word(Sampler0, sh, tableAt);
+    if (ref == 0xFFFFFFFFu) RTA_REJECT(1, 1, 1);
     int triBase = int(rta_texel_float(Sampler0, ivec2(4, 0)));
-    vec3 bmin = vec3(rta_stream(Sampler0, width, part * 8 + 2), rta_stream(Sampler0, width, part * 8 + 3),
-                     rta_stream(Sampler0, width, part * 8 + 4));
-    vec3 bmax = vec3(rta_stream(Sampler0, width, part * 8 + 5), rta_stream(Sampler0, width, part * 8 + 6),
-                     rta_stream(Sampler0, width, part * 8 + 7));
+    vec3 qlo = vec3(rta_word_float(Sampler0, sh, tableAt + 2), rta_word_float(Sampler0, sh, tableAt + 3), rta_word_float(Sampler0, sh, tableAt + 4));
+    vec3 qhi = vec3(rta_word_float(Sampler0, sh, tableAt + 5), rta_word_float(Sampler0, sh, tableAt + 6), rta_word_float(Sampler0, sh, tableAt + 7));
+    vec3 qs = (qhi - qlo) / 65535.0;                 // 16-bit step (BVH boxes)
+    vec3 qv = (qhi - qlo) / 2097151.0;               // 21-bit step (vertices)
     // The bounds only reject rays early: model vertices lie ON them, so
     // clamping hits to the slab interval would drop rounding-edge hits.
-    vec3 pad = vec3(1e-3 * (1.0 + length(bmax - bmin)));
-    vec2 tp = rta_slab(oL, dL, bmin - pad, bmax + pad, enterN, exitN);
+    vec3 pad = vec3(1e-3 * (1.0 + length(qhi - qlo))) + qs;
+    vec2 tp = rta_slab(oL, dL, qlo - pad, qhi + pad, enterN, exitN);
     if (tp.y < max(tp.x, tFloor)) RTA_REJECT(0.5, 0.5, 0.5);
 
-    // 7. Nearest alpha-tested hit (Moller-Trumbore in model space), skipping
-    //    clusters the ray misses or that start behind the nearest hit so far.
-    //    Hits are limited to the depth range the rasterizer keeps: clip(t) is
-    //    linear in t, and near/far are the half-spaces z >= -w (GL) or z >= 0
-    //    (zero-to-one), and z <= w.
-    vec4 c0 = ProjMat * ModelViewMat * vec4(orgW, 1.0);
-    vec4 c1 = ProjMat * ModelViewMat * vec4(dirW, 0.0);
+    // 7. Nearest alpha-tested hit (Moller-Trumbore in model space), front to
+    //    back through the part's BVH, skipping boxes that start behind the
+    //    nearest hit so far. Hits are limited to the depth range the
+    //    rasterizer keeps: clip(t) is linear in t, and near/far are the
+    //    half-spaces z >= -w (GL) or z >= 0 (zero-to-one), and z <= w.
+    vec4 c0 = ProjMat * (ModelViewMat * vec4(orgW, 1.0));
+    vec4 c1 = ProjMat * (ModelViewMat * vec4(dirW, 0.0));
     #ifdef RENDERPEARL_DEPTH_IS_ZERO_TO_ONE
     vec2 nearPlane = vec2(c0.z, c1.z);
     #else
@@ -296,18 +318,46 @@ void rta_fragment(vec4 dWx, vec4 dWy, vec4 dUx, vec4 dUy, vec4 dVx, vec4 dVy,
     bool found = false;
     vec4 hitTexel = vec4(0.0);
     vec3 hitNormal = vec3(0.0, 1.0, 0.0);
-    for (int ci = 0; ci < clusterCount && ci < RTA_MAX_CLUSTERS; ci++) {
-        int cb = 64 + (firstCluster + ci) * 6;
-        vec3 cmin = vec3(rta_stream(Sampler0, width, cb), rta_stream(Sampler0, width, cb + 1), rta_stream(Sampler0, width, cb + 2));
-        vec3 cmax = vec3(rta_stream(Sampler0, width, cb + 3), rta_stream(Sampler0, width, cb + 4), rta_stream(Sampler0, width, cb + 5));
-        vec3 cpad = vec3(1e-3 * (1.0 + length(cmax - cmin)));
-        vec2 tc = rta_slab(oL, dL, cmin - cpad, cmax + cpad, enterN, exitN);
-        if (tc.y < max(tc.x, tMin) || tc.x > best) continue;
-        for (int j = 0; j < 8; j++) {
-            int b = triBase + ((firstCluster + ci) * 8 + j) * 15;
-            vec3 v0 = vec3(rta_stream(Sampler0, width, b), rta_stream(Sampler0, width, b + 1), rta_stream(Sampler0, width, b + 2));
-            vec3 e1 = vec3(rta_stream(Sampler0, width, b + 3), rta_stream(Sampler0, width, b + 4), rta_stream(Sampler0, width, b + 5));
-            vec3 e2 = vec3(rta_stream(Sampler0, width, b + 6), rta_stream(Sampler0, width, b + 7), rta_stream(Sampler0, width, b + 8));
+    vec3 invD = 1.0 / dL;
+    vec3 boxPad = vec3(1e-4) + qs;
+    uint stack[RTA_STACK];
+    int sp = 0;
+    stack[sp++] = ref;
+    while (sp > 0) {
+        ref = stack[--sp];
+        if ((ref & 0x80000000u) == 0u) {
+            // Inner node: test both children, visit the nearer first.
+            int nb = 64 + int(ref) * 8;
+            vec2 a0 = rta_unpack16(rta_word(Sampler0, sh, nb)), a1 = rta_unpack16(rta_word(Sampler0, sh, nb + 1)), a2 = rta_unpack16(rta_word(Sampler0, sh, nb + 2));
+            vec2 b0 = rta_unpack16(rta_word(Sampler0, sh, nb + 3)), b1 = rta_unpack16(rta_word(Sampler0, sh, nb + 4)), b2 = rta_unpack16(rta_word(Sampler0, sh, nb + 5));
+            vec3 aLo = qlo + vec3(a0.x, a0.y, a1.x) * qs - boxPad, aHi = qlo + vec3(a1.y, a2.x, a2.y) * qs + boxPad;
+            vec3 bLo = qlo + vec3(b0.x, b0.y, b1.x) * qs - boxPad, bHi = qlo + vec3(b1.y, b2.x, b2.y) * qs + boxPad;
+            vec3 ta0 = (aLo - oL) * invD, ta1 = (aHi - oL) * invD;
+            vec3 tb0 = (bLo - oL) * invD, tb1 = (bHi - oL) * invD;
+            vec3 an = min(ta0, ta1), af = max(ta0, ta1), bn = min(tb0, tb1), bf = max(tb0, tb1);
+            float aIn = max(max(max(an.x, an.y), an.z), tMin), aOut = min(min(min(af.x, af.y), af.z), best);
+            float bIn = max(max(max(bn.x, bn.y), bn.z), tMin), bOut = min(min(min(bf.x, bf.y), bf.z), best);
+            bool hitA = aIn <= aOut, hitB = bIn <= bOut;
+            uint refA = rta_word(Sampler0, sh, nb + 6), refB = rta_word(Sampler0, sh, nb + 7);
+            if (hitA && hitB) {
+                bool aFirst = aIn <= bIn;
+                if (sp + 2 <= RTA_STACK) {
+                    stack[sp++] = aFirst ? refB : refA;
+                    stack[sp++] = aFirst ? refA : refB;
+                }
+            } else if ((hitA || hitB) && sp < RTA_STACK) {
+                stack[sp++] = hitA ? refA : refB;
+            }
+            continue;
+        }
+        // Leaf: up to 8 consecutive triangles.
+        int firstTri = int(ref & 0x0FFFFFFFu);
+        int count = int((ref >> 28u) & 7u) + 1;
+        for (int j = 0; j < count; j++) {
+            int b = triBase + (firstTri + j) * 9;
+            vec3 v0 = qlo + rta_unpack21(rta_word(Sampler0, sh, b), rta_word(Sampler0, sh, b + 1)) * qv;
+            vec3 e1 = qlo + rta_unpack21(rta_word(Sampler0, sh, b + 2), rta_word(Sampler0, sh, b + 3)) * qv - v0;
+            vec3 e2 = qlo + rta_unpack21(rta_word(Sampler0, sh, b + 4), rta_word(Sampler0, sh, b + 5)) * qv - v0;
             vec3 p = cross(dL, e2);
             float det = dot(e1, p);
             if (det == 0.0) continue;
@@ -320,9 +370,9 @@ void rta_fragment(vec4 dWx, vec4 dWy, vec4 dUx, vec4 dUy, vec4 dVx, vec4 dVy,
             if (v < -RTA_EDGE || u + v > 1.0 + RTA_EDGE) continue;
             float t = dot(e2, q) * inv;
             if (t <= tMin || t >= best) continue;
-            vec2 uv0 = vec2(rta_stream(Sampler0, width, b + 9), rta_stream(Sampler0, width, b + 10));
-            vec2 uv1 = vec2(rta_stream(Sampler0, width, b + 11), rta_stream(Sampler0, width, b + 12));
-            vec2 uv2 = vec2(rta_stream(Sampler0, width, b + 13), rta_stream(Sampler0, width, b + 14));
+            vec2 uv0 = rta_unpack16(rta_word(Sampler0, sh, b + 6)) / 65535.0;
+            vec2 uv1 = rta_unpack16(rta_word(Sampler0, sh, b + 7)) / 65535.0;
+            vec2 uv2 = rta_unpack16(rta_word(Sampler0, sh, b + 8)) / 65535.0;
             vec4 texel = textureLod(Sampler0, uv0 * (1.0 - u - v) + uv1 * u + uv2 * v, 0.0);
             if (texel.a < RTA_ALPHA_CUTOUT) continue;
             best = t;

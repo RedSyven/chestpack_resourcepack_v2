@@ -13,7 +13,7 @@
 #ifndef RTA_GLSL
 #define RTA_GLSL
 
-#define RTA_MARKER ivec4(12, 34, 56, 251)
+#define RTA_MARKER ivec4(12, 34, 56, 252)   // data format 2
 
 // One float per RGBA8 texel, little-endian IEEE-754 bytes.
 float rta_texel_float(sampler2D data, ivec2 p) {
@@ -21,9 +21,21 @@ float rta_texel_float(sampler2D data, ivec2 p) {
     return uintBitsToFloat(b.r | (b.g << 8u) | (b.b << 16u) | (b.a << 24u));
 }
 
-// Float stream starts on row 1 and wraps at the texture width.
-float rta_stream(sampler2D data, int width, int i) {
-    return rta_texel_float(data, ivec2(i % width, 1 + i / width));
+// Format 2 stream: one 32-bit word per texel from row 1, rows of 2^shift
+// texels (shifts and masks, no integer division).
+uint rta_word(sampler2D data, int shift, int i) {
+    uvec4 b = uvec4(texelFetch(data, ivec2(i & ((1 << shift) - 1), 1 + (i >> shift)), 0) * 255.0 + 0.5);
+    return b.r | (b.g << 8u) | (b.b << 16u) | (b.a << 24u);
+}
+float rta_word_float(sampler2D data, int shift, int i) {
+    return uintBitsToFloat(rta_word(data, shift, i));
+}
+vec2 rta_unpack16(uint w) {
+    return vec2(float(w & 0xFFFFu), float(w >> 16u));
+}
+// Three 21-bit unsigned values in two words: x | y << 21, y >> 11 | z << 10.
+vec3 rta_unpack21(uint a, uint b) {
+    return vec3(float(a & 0x1FFFFFu), float((a >> 21u) | ((b & 0x3FFu) << 11u)), float(b >> 10u));
 }
 
 bool rta_is_marked(sampler2D data) {
@@ -36,6 +48,7 @@ bool rta_is_marked(sampler2D data) {
 struct RtaHeader {
     float inflation;
     int flags;
+    int shift;          // log2 of the data row width
     float protrusion;
     float scaleBound;
 };
@@ -45,6 +58,7 @@ RtaHeader rta_header(sampler2D data) {
     RtaHeader r;
     r.inflation = float(h.g) * 0.25;
     r.flags = h.b;
+    r.shift = h.a;
     r.protrusion = rta_texel_float(data, ivec2(2, 0));
     r.scaleBound = rta_texel_float(data, ivec2(3, 0));
     return r;

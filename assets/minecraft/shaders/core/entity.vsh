@@ -8,7 +8,7 @@
 #include <minecraft:dynamictransforms.glsl>
 #include <minecraft:projection.glsl>
 #include <minecraft:sample_lightmap.glsl>
-#include <minecraft:raycast_armor.glsl>
+#include <minecraft:rta.glsl>
 
 layout(location = 0) in vec3 Position;
 layout(location = 1) in vec4 Color;
@@ -62,6 +62,7 @@ layout(location = 10) out vec4 rtaSlotY;
 layout(location = 11) out vec4 rtaSlotZ;
 layout(location = 12) out vec4 rtaProxyNx;        // proxy position, normal.x
 layout(location = 13) out vec2 rtaNyz;
+layout(location = 14) flat out vec4 rtaCamPush;   // camera position (world), proxy push
 
 #ifdef VULKAN
 #define RTA_VERTEX_ID gl_VertexIndex
@@ -111,6 +112,7 @@ void main() {
     rtaSlotZ = vec4(0.0);
     rtaProxyNx = vec4(Position, Normal.x);
     rtaNyz = Normal.yz;
+    rtaCamPush = vec4(0.0);
 
     if (rta_is_marked(Sampler0)) {
         RtaHeader header = rta_header(Sampler0);
@@ -142,6 +144,7 @@ void main() {
         } else {
             vec3 camera = (inverse(ModelViewMat) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
             float push = rta_push(header);
+            rtaCamPush = vec4(camera, push);   // per draw: the fragment stage skips the matrix inverse
             proxy = rta_proxy_corner(Position, Normal, role, push, header.scaleBound, camera);
             gl_Position = ProjMat * ModelViewMat * vec4(proxy, 1.0);
             // Faces with the camera clearly outside their pushed plane never
