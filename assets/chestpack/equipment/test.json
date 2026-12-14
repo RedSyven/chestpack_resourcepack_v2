@@ -1,0 +1,12 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "chestpack:empty"
+      },
+      {
+        "texture": "chestpack:test"
+      }
+    ]
+  }
+}
