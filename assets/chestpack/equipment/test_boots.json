@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "chestpack:barrelman_boots"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "chestpack:barrelman_boots_baby"
+      }
+    ]
+  }
+}

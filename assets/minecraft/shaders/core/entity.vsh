@@ -1,23 +1,14 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-// ── Carrier window options (all off: windows hold for any pose) ─────────────
-// Largest wearer scale (minecraft:scale) the windows cover, for every Raycast
-// Armor texture: each texture's own export value is raised to at least this.
-// Wearers scaled past the bound have their armor cut off at the window edge.
-// Window cost grows with the bound for all wearers (about 2x at 1.5).
-#define RTA3_SCALE_BOUND 1.5
-// Upright windows for body and arm models: tighter windows, valid while the
-// wearer is not rolled past the tolerances below (degrees). The death fall,
-// posed armor stands and elytra banking can roll past them: geometry is then
-// cut off for as long as the roll lasts. Helmets and leg pieces are unaffected.
-// #define RTA3_UPRIGHT
-// #define RTA3_UPRIGHT_BODY_TOLERANCE 10.0
-// #define RTA3_UPRIGHT_ARM_TOLERANCE 25.0
-// Tighter still (with RTA3_UPRIGHT): assume wearers are never upside down.
-// Geometry is cut off while swimming downward, on Dinnerbone / Grumm mobs and
-// on arms raised overhead (trident throw).
-// #define RTA3_UPRIGHT_NEVER_UPSIDE_DOWN
+// Largest wearer scale covered (window cost grows with it).
+#define RCA_SCALE_BOUND 1.5
+// Tighter chestplate windows. Cuts cubes off on wearers rolled past the tolerances.
+// #define RCA_UPRIGHT
+// #define RCA_UPRIGHT_BODY_TOLERANCE 10.0
+// #define RCA_UPRIGHT_ARM_TOLERANCE 25.0
+// Tighter still. Cuts cubes off on upside-down wearers (swimming down).
+// #define RCA_UPRIGHT_NEVER_UPSIDE_DOWN
 
 #if defined(PER_FACE_LIGHTING) || !defined(NO_CARDINAL_LIGHTING)
 #include <minecraft:light.glsl>
@@ -26,7 +17,7 @@
 #include <minecraft:dynamictransforms.glsl>
 #include <minecraft:projection.glsl>
 #include <minecraft:sample_lightmap.glsl>
-#include <minecraft:rta3.glsl>
+#include <minecraft:raycast_armor.glsl>
 
 layout(location = 0) in vec3 Position;
 layout(location = 1) in vec4 Color;
@@ -45,9 +36,7 @@ uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
 #endif
 
-// All varyings are packed so that vanilla + Raycast Armor fit the 15 locations
-// / 60 components that GL 3.3 guarantees (Vulkan guarantees 16 / 64).
-layout(location = 0) out vec4 packedDistTex;      // spherical, cylindrical distance, texCoord0
+layout(location = 0) out vec4 packedDistTex;
 
 #ifdef PER_FACE_LIGHTING
 layout(location = 1) out vec4 vertexPerFaceColorBack;
@@ -68,19 +57,14 @@ layout(location = 4) out vec4 overlayColor;
 layout(location = 5) out vec2 texCoordGlint;
 #endif
 
-// Raycast Armor: every corner's ORIGINAL position and UV ride the window
-// triangle in a one-hot slot (slot k = weight_k * value_k), slot k picked by
-// the UV lattice. The fragment stage recovers the corners exactly.
-// Vanilla vertices write zero slots: activity is sum(rtaSlotW) == 1.
-layout(location = 6) out vec4 rtaSlotW;
-layout(location = 7) out vec4 rtaSlotU;
-layout(location = 8) out vec4 rtaSlotV;
-layout(location = 9) out vec4 rtaSlotX;
-layout(location = 10) out vec4 rtaSlotY;
-layout(location = 11) out vec4 rtaSlotZ;
-layout(location = 12) out vec4 rtaProxyNx;        // window point (world, on this pixel's view ray), normal.x
-layout(location = 13) out vec2 rtaNyz;
-layout(location = 14) flat out vec4 rtaCamera;    // camera position (world)
+layout(location = 6) out vec4 rcaSlotW;
+layout(location = 7) out vec4 rcaSlotC;   // rcaSlotW, carrier corners only
+layout(location = 9) out vec4 rcaSlotX;
+layout(location = 10) out vec4 rcaSlotY;
+layout(location = 11) out vec4 rcaSlotZ;
+layout(location = 12) out vec4 rcaProxyNx;
+layout(location = 13) noperspective out vec3 rcaNyz;   // normal y, z; carrier region + 1 (0 if none)
+layout(location = 14) flat out vec4 rcaCamera;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
@@ -116,34 +100,39 @@ void main() {
     texCoordGlint = (TextureMat * vec4(UV0, 0.0, 1.0)).xy;
 #endif
 
-    rtaSlotW = vec4(0.0);
-    rtaSlotU = vec4(0.0);
-    rtaSlotV = vec4(0.0);
-    rtaSlotX = vec4(0.0);
-    rtaSlotY = vec4(0.0);
-    rtaSlotZ = vec4(0.0);
-    rtaProxyNx = vec4(Position, Normal.x);
-    rtaNyz = Normal.yz;
-    rtaCamera = vec4(0.0);
+    rcaSlotW = vec4(0.0);
+    rcaSlotC = vec4(0.0);
+    rcaSlotX = vec4(0.0);
+    rcaSlotY = vec4(0.0);
+    rcaSlotZ = vec4(0.0);
+    rcaProxyNx = vec4(Position, Normal.x);
+    rcaNyz = vec3(Normal.yz, 0.0);
+    rcaCamera = vec4(0.0);
 
-    if (rta3_is_marked(Sampler0)) {
-        Rta3Header header = rta3_header(Sampler0);
-#ifdef RTA3_SCALE_BOUND
-        header.scaleBound = max(header.scaleBound, float(RTA3_SCALE_BOUND));
+    if (rca_is_marked(Sampler0)) {
+        RcaHeader header = rca_header(Sampler0);
+#ifdef RCA_SCALE_BOUND
+        header.scaleBound = max(header.scaleBound, float(RCA_SCALE_BOUND));
 #endif
-        ivec2 t = rta3_texel(UV0);
-        int slot = rta3_slot(t, header.piece);
+        ivec2 t = rca_texel(UV0);
+        int slot, babyId = 0;
+        if (header.baby) {
+            // Every baby armor vertex takes a slot (whole faces go the
+            // raycast path); carrier corners also carry their part id.
+            babyId = rca_baby_carrier(UV0 * 64.0, header.piece, slot);
+            rcaNyz.z = babyId > 0 ? float(10 + babyId) : 0.0;
+        } else {
+            slot = rca_slot(t, header.piece);
+            rcaNyz.z = float(rca_carrier_region(t, header.piece) + 1);
+        }
         if (slot >= 0) {
             vec4 onehot = vec4(equal(ivec4(slot), ivec4(0, 1, 2, 3)));
-            rtaSlotW = onehot;
-            rtaSlotU = onehot * UV0.x;
-            rtaSlotV = onehot * UV0.y;
-            rtaSlotX = onehot * Position.x;
-            rtaSlotY = onehot * Position.y;
-            rtaSlotZ = onehot * Position.z;
+            rcaSlotW = onehot;
+            rcaSlotC = rcaNyz.z > 0.5 ? onehot : vec4(0.0);
+            rcaSlotX = onehot * Position.x;
+            rcaSlotY = onehot * Position.y;
+            rcaSlotZ = onehot * Position.z;
         }
-        // The fragment stage lights the model itself: pass the raw tint
-        // (dyeable models only; otherwise white).
         vec4 tint = header.dyeable ? Color : vec4(1.0);
 #ifdef PER_FACE_LIGHTING
         vertexPerFaceColorBack = tint;
@@ -151,18 +140,19 @@ void main() {
 #else
         vertexColor = tint;
 #endif
-        rtaCamera = vec4((inverse(ModelViewMat) * vec4(0.0, 0.0, 0.0, 1.0)).xyz, 0.0);
-        // Only carrier corners of regions with geometry move. Every other
-        // corner stays where it is (never collapsed: a face whose corners
-        // disagree must not stretch across the screen); the fragment stage
-        // discards everything that is not a carrier face.
-        float reach = rta3_corner_reach(Sampler0, t, header.piece) * header.scaleBound;
-        if (slot >= 0 && reach > 0.0 && rta3_carrier_corner(t, header.piece)) {
-            // Each corner bounds ALL of the part's geometry with a sphere of
-            // radius reach around itself, takes that sphere's screen bounds and
-            // sits at the bound in its slot's direction. All four corners lie
-            // beyond the geometry's screen rectangle in their own quadrant, so
-            // the window contains it, at any distance, angle or projection.
+        // Eye from the full matrix: view bobbing lives in ProjMat.
+        if (ProjMat[3][3] == 1.0) {
+            rcaCamera = vec4((inverse(ModelViewMat) * vec4(0.0, 0.0, 0.0, 1.0)).xyz, 0.0);
+        } else {
+            vec4 eye = inverse(ProjMat * ModelViewMat) * vec4(0.0, 0.0, 1.0, 0.0);
+            rcaCamera = vec4(eye.xyz / eye.w, 0.0);
+        }
+        // Carrier corners move to the window bound in their quadrant; other corners stay.
+        int babyRegion = babyId > 0 ? rca_baby_region(babyId) : 0;
+        float reach = (header.baby ? (babyId > 0 ? rca_reach(Sampler0, babyRegion) : 0.0)
+                                   : rca_corner_reach(Sampler0, t, header.piece)) * header.scaleBound;
+        bool carrier = header.baby ? babyId > 0 : rca_carrier_corner(t, header.piece);
+        if (slot >= 0 && reach > 0.0 && carrier) {
             mat4 M = ProjMat * ModelViewMat;
             vec4 rowX = vec4(M[0][0], M[1][0], M[2][0], M[3][0]);
             vec4 rowY = vec4(M[0][1], M[1][1], M[2][1], M[3][1]);
@@ -171,19 +161,17 @@ void main() {
             vec2 sgn = vec2((slot >> 1) == 1 ? 1.0 : -1.0, (slot & 1) == 1 ? 1.0 : -1.0);
             vec2 ndc;
             bool ortho = ProjMat[3][3] == 1.0;
-            // Cylinder about this corner's normal (rotation about the normal
-            // keeps its axial range and radius): padded for the 8-bit normal.
             vec3 n = normalize(Normal);
-            vec3 cy = rta3_corner_cyl(Sampler0, t, header.piece) * header.scaleBound;
+            vec3 cy = (header.baby ? rca_cyl(Sampler0, babyRegion) : rca_corner_cyl(Sampler0, t, header.piece)) * header.scaleBound;
             bool hasCyl = cy.z > 0.0;
             float aPad = 0.02 * cy.z + 1e-4;
             float rho = cy.z * 1.001 + 0.02 * max(-cy.x, cy.y) + 1e-4;
             float hl = 0.5 * (cy.y - cy.x) + aPad;
             vec3 cm = Position + n * (0.5 * (cy.x + cy.y));
-#ifdef RTA3_UPRIGHT
+#ifdef RCA_UPRIGHT
             vec3 bc, bh;
             mat3 bE;
-            bool hasBox = rta3_upright_box(Sampler0, t, header.inflation, Position, n, header.scaleBound, bc, bE, bh);
+            bool hasBox = !header.baby && rca_upright_box(Sampler0, t, header.inflation, Position, n, header.scaleBound, bc, bE, bh);
 #else
             bool hasBox = false;
             vec3 bc = vec3(0.0), bh = vec3(0.0);
@@ -191,40 +179,52 @@ void main() {
 #endif
             int outside = 0;
             if (!ortho) {
-                outside = rta3_sphere_outside(rowX, rowY, rowW, Position, r);
-                if (outside == 0 && hasCyl) outside = rta3_cyl_outside(rowX, rowY, rowW, cm, n, hl, rho);
-                if (outside == 0 && hasBox) outside = rta3_obb_outside(rowX, rowY, rowW, bc, bE, bh);
+                outside = rca_sphere_outside(rowX, rowY, rowW, Position, r);
+                if (outside == 0 && hasCyl) outside = rca_cyl_outside(rowX, rowY, rowW, cm, n, hl, rho);
+                if (outside == 0 && hasBox) outside = rca_obb_outside(rowX, rowY, rowW, bc, bE, bh);
             }
             if (ortho) {
-                ndc = sgn * 2.0;                    // GUI previews scale the wearer far past the bound: whole view
+                ndc = sgn * 2.0;
             } else if (outside != 0) {
-                // Each shape holds all of the part's geometry, so none of it is
-                // visible. Park the corner off-screen on that side; corners culled
-                // by the same side meet at one point and the window has no area.
+                // Nothing visible: park the corner off-screen.
                 const vec2 park[5] = vec2[5](vec2(-2.0, 0.0), vec2(2.0, 0.0), vec2(0.0, -2.0), vec2(0.0, 2.0), vec2(2.0, 2.0));
                 ndc = park[outside - 1];
             } else {
-                // Each shape's bound is valid alone: keep the tightest per side.
-                // Only a side reaching toward the camera plane runs to the edge.
-                vec2 bx = rta3_sphere_bounds_clipped(rowX, rowW, Position, r);
-                vec2 by = rta3_sphere_bounds_clipped(rowY, rowW, Position, r);
+                vec2 bx = rca_sphere_bounds_clipped(rowX, rowW, Position, r);
+                vec2 by = rca_sphere_bounds_clipped(rowY, rowW, Position, r);
                 if (hasCyl) {
-                    vec2 cx = rta3_cyl_bounds(rowX, rowW, cm, n, hl, rho), cyb = rta3_cyl_bounds(rowY, rowW, cm, n, hl, rho);
+                    vec2 cx = rca_cyl_bounds(rowX, rowW, cm, n, hl, rho), cyb = rca_cyl_bounds(rowY, rowW, cm, n, hl, rho);
                     bx = vec2(max(bx.x, cx.x), min(bx.y, cx.y)); by = vec2(max(by.x, cyb.x), min(by.y, cyb.y));
                 }
                 if (hasBox) {
-                    vec2 ox = rta3_obb_bounds(rowX, rowW, bc, bE, bh), oy = rta3_obb_bounds(rowY, rowW, bc, bE, bh);
+                    vec2 ox = rca_obb_bounds(rowX, rowW, bc, bE, bh), oy = rca_obb_bounds(rowY, rowW, bc, bE, bh);
                     bx = vec2(max(bx.x, ox.x), min(bx.y, ox.y)); by = vec2(max(by.x, oy.x), min(by.y, oy.y));
                 }
                 ndc = vec2(sgn.x > 0.0 ? bx.y : bx.x, sgn.y > 0.0 ? by.y : by.x);
             }
             ndc = clamp(ndc, vec2(-2.0), vec2(2.0));
-            // Constant NDC depth inside both depth conventions; w = 1, so
-            // varyings interpolate linearly on screen and the window point
-            // below is exactly on each pixel's view ray.
-            gl_Position = vec4(ndc, 0.5, 1.0);
-            vec4 wp = inverse(M) * gl_Position;
-            rtaProxyNx.xyz = wp.xyz / wp.w;
+            // Window depth: nearest point of the bounds (for RCA_EARLY_DEPTH).
+            float z = 0.99999;
+            if (!ortho && outside == 0) {
+                float wc = dot(rowW.xyz, Position) + rowW.w, er = r * length(rowW.xyz);
+                float lo = wc - er, hi = wc + er;
+                if (hasCyl) {
+                    float wm = dot(rowW.xyz, cm) + rowW.w, e = rca_cyl_ext(rowW, n, hl, rho);
+                    lo = max(lo, wm - e); hi = min(hi, wm + e);
+                }
+                if (hasBox) {
+                    float wb = dot(rowW.xyz, bc) + rowW.w, e = rca_obb_ext(rowW, bE, bh);
+                    lo = max(lo, wb - e); hi = min(hi, wb + e);
+                }
+                vec4 rowZ = vec4(M[0][2], M[1][2], M[2][2], M[3][2]);
+                float za = dot(rowZ.xyz, rowW.xyz) / dot(rowW.xyz, rowW.xyz), zb = rowZ.w - za * rowW.w;
+                float wEnd = zb > 0.0 ? lo * 0.9999 : hi * 1.0001;
+                if (wEnd > 1e-5) z = min(za + zb / wEnd, 0.99999);
+            }
+            gl_Position = vec4(ndc, z, 1.0);
+            // Constant-depth window point, so it interpolates onto each pixel's ray.
+            vec4 wp = inverse(M) * vec4(ndc, 0.5, 1.0);
+            rcaProxyNx.xyz = wp.xyz / wp.w;
         }
     }
 }
