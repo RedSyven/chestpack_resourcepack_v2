@@ -8,6 +8,15 @@
       {
         "texture": "chestpack:copper"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "chestpack:empty_baby",
+        "dyeable": {}
+      },
+      {
+        "texture": "chestpack:copper_baby"
+      }
     ]
   },
   "trim_overrides": [

@@ -8,6 +8,15 @@
       {
         "texture": "chestpack:yellow_shulker"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "chestpack:empty_baby",
+        "dyeable": {}
+      },
+      {
+        "texture": "chestpack:yellow_shulker_baby"
+      }
     ]
   },
   "trim_overrides": [

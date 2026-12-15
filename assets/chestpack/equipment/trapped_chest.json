@@ -8,6 +8,15 @@
       {
         "texture": "chestpack:trapped"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "chestpack:empty_baby",
+        "dyeable": {}
+      },
+      {
+        "texture": "chestpack:trapped_baby"
+      }
     ]
   },
   "trim_overrides": [

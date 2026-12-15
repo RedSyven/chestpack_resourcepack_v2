@@ -8,6 +8,15 @@
       {
         "texture": "chestpack:ender"
       }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "chestpack:empty_baby",
+        "dyeable": {}
+      },
+      {
+        "texture": "chestpack:ender_baby"
+      }
     ]
   },
   "trim_overrides": [

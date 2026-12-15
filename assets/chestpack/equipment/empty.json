@@ -8,7 +8,7 @@
     ],
     "humanoid_baby": [
       {
-        "texture": "chestpack:empty",
+        "texture": "chestpack:empty_baby",
         "dyeable": {}
       }
     ]
