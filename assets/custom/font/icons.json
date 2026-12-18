@@ -1,0 +1,274 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "custom:font/dice_none.png",
+      "ascent": 9,
+      "height": 9,
+      "chars": [
+        "\uE000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/dice_boon.png",
+      "ascent": 9,
+      "height": 9,
+      "chars": [
+        "\uE002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/dice_bane.png",
+      "ascent": 9,
+      "height": 9,
+      "chars": [
+        "\uE001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/dice_boon_empowered.png",
+      "ascent": 9,
+      "height": 9,
+      "chars": [
+        "\uE004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/dice_bane_empowered.png",
+      "ascent": 9,
+      "height": 9,
+      "chars": [
+        "\uE003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/dice_boon_stray.png",
+      "ascent": 9,
+      "height": 9,
+      "chars": [
+        "\uE006"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/dice_bane_stray.png",
+      "ascent": 9,
+      "height": 9,
+      "chars": [
+        "\uE005"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/ping/0.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE100"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/ping/1.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE101"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/ping/2.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE102"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/ping/3.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE103"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/ping/4.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE104"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/empty.png",
+      "ascent": 38,
+      "height": 38,
+      "chars": [
+        "\uE200"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/ping_0.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE201"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/wait_0.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE202"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/yes_0.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE203"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/thanks_0.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE204"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/supplies_0.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE205"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/sorry_0.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE206"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/no_0.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE207"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/follow_0.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE208"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/ping_1.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE211"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/wait_1.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE212"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/yes_1.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE213"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/thanks_1.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE214"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/supplies_1.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE215"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/sorry_1.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE216"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/no_1.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE217"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/radial/follow_1.png",
+      "ascent": 40,
+      "height": 40,
+      "chars": [
+        "\uE218"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "custom:font/stratagem/menu_placeholder.png",
+      "ascent": 17,
+      "height": 19,
+      "chars": [
+        "\uE500"
+      ]
+    }
+  ]
+}

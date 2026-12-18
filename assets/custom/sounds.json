@@ -1,0 +1,63 @@
+{
+    "helldivers_theme": {
+        "sounds": [
+            {
+                "name": "custom:helldivers_theme",
+                "stream": true
+            }
+        ]
+    },
+    "galactic_warmap": {
+        "sounds": [
+            {
+                "name": "custom:galactic_warmap",
+                "stream": true
+            }
+        ]
+    },
+    "jingle": {
+        "sounds": [
+            "custom:jingle"
+        ]
+    },
+    "ping_voice.male_location": {
+        "sounds": [
+            "custom:ping/voice/male_location"
+        ]
+    },
+    "ping_voice.male_hold": {
+        "sounds": [
+            "custom:ping/voice/male_hold"
+        ]
+    },
+    "ping_voice.male_yes": {
+        "sounds": [
+            "custom:ping/voice/male_yes"
+        ]
+    },
+    "ping_voice.male_thanks": {
+        "sounds": [
+            "custom:ping/voice/male_thanks"
+        ]
+    },
+    "ping_voice.male_supplies": {
+        "sounds": [
+            "custom:ping/voice/male_supplies"
+        ]
+    },
+    "ping_voice.male_sorry": {
+        "sounds": [
+            "custom:ping/voice/male_sorry"
+        ]
+    },
+    "ping_voice.male_no": {
+        "sounds": [
+            "custom:ping/voice/male_no"
+        ]
+    },
+    "ping_voice.male_follow": {
+        "sounds": [
+            "custom:ping/voice/male_follow"
+        ]
+    }
+}

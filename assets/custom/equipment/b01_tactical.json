@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "custom:b01_tactical"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "custom:b01_tactical"
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+{
+    "death.attack.custom.true.item": "%s was obliterated by %s, wielder of %s",
+    "death.attack.custom.true.player": "%s was obliterated by %s",
+    "death.attack.custom.true": "%s was obliterated"
+}
