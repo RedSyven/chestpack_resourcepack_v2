@@ -480,14 +480,6 @@ void rca_fragment(vec4 dWx, vec4 dWy, vec4 dCx, vec4 dCy,
     lightW = minecraft_mix_light(Light0_Direction, Light1_Direction, nW, vec4(1.0)).rgb;
     #endif
     vec4 color = hitTexel * tint * ColorModulator;
-    // Texel alpha 254: overlay blend with the dye instead of multiply.
-    // Undyed (white tint, from color_when_undyed 16777215): as painted.
-    if (abs(hitTexel.a * 255.0 - 254.0) < 0.5) {
-        vec3 b = hitTexel.rgb;
-        vec3 ov = mix(2.0 * b * dye, 1.0 - 2.0 * (1.0 - b) * (1.0 - dye), step(0.5, b));
-        vec3 base = all(greaterThan(dye, vec3(254.5 / 255.0))) ? b : ov;
-        color = vec4(base * lightW, tint.a) * ColorModulator;
-    }
     float depth = rca_device_depth(hitW);
 // Test only.
 #if defined(RCA_PROMISE_CHECK) && !defined(OIT_ALPHA_ONLY)
