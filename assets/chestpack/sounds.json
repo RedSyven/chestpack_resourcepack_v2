@@ -1,0 +1,44 @@
+{
+  "zip": {
+    "subtitle": "subtitles.chestpack.zip",
+    "sounds": [
+      "chestpack:zip/zip1",
+      "chestpack:zip/zip2",
+      "chestpack:zip/zip3",
+      "chestpack:zip/zip4"
+    ]
+  },
+  "buckle": {
+    "subtitle": "subtitles.chestpack.buckle",
+    "sounds": [
+      "chestpack:buckle/buckle_a1",
+      "chestpack:buckle/buckle_a2",
+      "chestpack:buckle/buckle_a3",
+      "chestpack:buckle/buckle_b1",
+      "chestpack:buckle/buckle_b2",
+      "chestpack:buckle/buckle_b3",
+      "chestpack:buckle/buckle_c1",
+      "chestpack:buckle/buckle_c2",
+      "chestpack:buckle/buckle_c3"
+    ]
+  },
+  "unequip": {
+    "subtitle": "subtitles.chestpack.unequip",
+    "sounds": [
+      "chestpack:unequip/buckle_d1",
+      "chestpack:unequip/buckle_d2",
+      "chestpack:unequip/buckle_d3"
+    ]
+  },
+  "equip": {
+    "subtitle": "subtitles.chestpack.equip",
+    "sounds": [
+      "chestpack:equip/equip1",
+      "chestpack:equip/equip2",
+      "chestpack:equip/equip3",
+      "chestpack:equip/equip4",
+      "chestpack:equip/equip5",
+      "chestpack:equip/equip6"
+    ]
+  }
+}

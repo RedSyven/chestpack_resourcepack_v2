@@ -3,19 +3,19 @@
         "type": "minecraft:composite",
         "models": [
             {
-                "type": "minecraft:condition",
-                "property": "minecraft:component",
-                "predicate": "minecraft:enchantments",
-                "value": [
+                "type": "minecraft:select",
+                "property": "minecraft:custom_model_data",
+                "index": 1,
+                "cases": [
                     {
-                        "enchantments": "chestpack:fireproof"
+                        "when": "fire",
+                        "model": {
+                            "type": "minecraft:model",
+                            "model": "chestpack:item/fireproof"
+                        }
                     }
                 ],
-                "on_true": {
-                    "type": "minecraft:model",
-                    "model": "chestpack:item/fireproof"
-                },
-                "on_false": {
+                "fallback": {
                     "type": "minecraft:model",
                     "model": "chestpack:item/base"
                 }
