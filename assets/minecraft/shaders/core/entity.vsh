@@ -109,7 +109,7 @@ void main() {
     rcaNyz = vec3(Normal.yz, 0.0);
     rcaCamera = vec4(0.0);
 
-    if (rca_is_marked(Sampler0)) {
+    if (rca_is_marked(Sampler0) && UV0.x < 1.0) {
         RcaHeader header = rca_header(Sampler0);
 #ifdef RCA_SCALE_BOUND
         header.scaleBound = max(header.scaleBound, float(RCA_SCALE_BOUND));
