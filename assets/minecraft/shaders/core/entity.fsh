@@ -76,7 +76,7 @@ layout(location = 0) out vec4 fragColor;
 #endif
 
 // Show window pixels that hit nothing as a grey checker. Turn off for release.
-//#define RCA_DEBUG_WINDOWS
+#define RCA_DEBUG_WINDOWS
 // Profiling: stop window pixels after stage 1 (drawing the window), 2 (face
 // check), 3 (corner positions), 4 (header read), 5 (frame and ray),
 // 6 (part bounds read and test) or 7 (BVH traversal). Armor disappears.

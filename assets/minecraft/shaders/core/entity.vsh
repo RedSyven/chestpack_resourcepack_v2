@@ -109,7 +109,17 @@ void main() {
     rcaNyz = vec3(Normal.yz, 0.0);
     rcaCamera = vec4(0.0);
 
-    if (rca_is_marked(Sampler0) && UV0.x < 1.0) {
+    // EMF fallback geometry (rca_emf.py) samples the "EMF area" of the same
+    // texture: the 64x32 hat area, which no Raycast carrier uses. Leave it to
+    // the normal path so EMF models draw as plain textured boxes.
+    bool rcaEmfArea = false;
+    if (rca_is_marked(Sampler0)) {
+        RcaHeader emfHeader = rca_header(Sampler0);
+        rcaEmfArea = emfHeader.piece == RCA_CHESTPLATE && UV0.y < 0.49
+                  && UV0.x > (emfHeader.baby ? 0.632 : 0.49);
+    }
+
+    if (rca_is_marked(Sampler0) && !rcaEmfArea) {
         RcaHeader header = rca_header(Sampler0);
 #ifdef RCA_SCALE_BOUND
         header.scaleBound = max(header.scaleBound, float(RCA_SCALE_BOUND));
