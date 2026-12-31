@@ -4,7 +4,7 @@
 // Skip hidden window pixels early. Vulkan renderer only: on OpenGL it
 // breaks the shader on Mesa drivers (AMD/Intel Linux).
 // #define RCA_EARLY_DEPTH
-#ifdef RCA_EARLY_DEPTH
+#if defined(RCA_EARLY_DEPTH) && defined(ALPHA_CUTOUT) && defined(NO_OVERLAY) && defined(PER_FACE_LIGHTING)   // armor pipelines only
 #extension GL_EXT_spirv_intrinsics : require
 spirv_execution_mode(15);   // DepthLess (a gl_FragDepth layout needs #version 420)
 #define RCA_DEPTH_PROMISE
@@ -21,6 +21,14 @@ spirv_execution_mode(15);   // DepthLess (a gl_FragDepth layout needs #version 4
 #include <minecraft:projection.glsl>
 #include <minecraft:oit.glsl>
 #include <minecraft:raycast_armor.glsl>
+
+// Raycast runs only in the armor pipelines (ARMOR_CUTOUT_NO_CULL,
+// ARMOR_DECAL_CUTOUT_NO_CULL and WOLF_ARMOR_CRACKS all define these three).
+// Every other entity program compiles without Raycast and without the
+// gl_FragDepth write, so it keeps early depth testing.
+#if defined(ALPHA_CUTOUT) && defined(NO_OVERLAY) && defined(PER_FACE_LIGHTING)
+#define RCA_ARMOR_PIPELINE
+#endif
 
 uniform sampler2D Sampler0;
 
@@ -76,7 +84,7 @@ layout(location = 0) out vec4 fragColor;
 #endif
 
 // Show window pixels that hit nothing as a grey checker. Turn off for release.
-#define RCA_DEBUG_WINDOWS
+//#define RCA_DEBUG_WINDOWS
 // Profiling: stop window pixels after stage 1 (drawing the window), 2 (face
 // check), 3 (corner positions), 4 (header read), 5 (frame and ray),
 // 6 (part bounds read and test) or 7 (BVH traversal). Armor disappears.
@@ -124,6 +132,7 @@ vec4 calculateFinalColor(vec4 color) {
     return calculateFinalColorAt(color, sphericalVertexDistance, cylindricalVertexDistance);
 }
 
+#ifdef RCA_ARMOR_PIPELINE
 float rca_device_depth(vec3 world) {
     vec4 clip = ProjMat * (ModelViewMat * vec4(world, 1.0));
     float ndc = clip.z / clip.w;
@@ -497,8 +506,10 @@ void rca_fragment(vec4 dWx, vec4 dWy, vec4 dCx, vec4 dCy,
     #endif
     gl_FragDepth = depth;
 }
+#endif // RCA_ARMOR_PIPELINE
 
 void main() {
+#ifdef RCA_ARMOR_PIPELINE
 #ifdef RCA_PROFILE_STAGE
 #if RCA_PROFILE_STAGE == 1
     if (dot(rcaSlotW, vec4(1.0)) > 0.5) {
@@ -507,27 +518,36 @@ void main() {
     }
 #endif
 #endif
-    // Faces stretched along with a carrier corner: the carrier flag varies
-    // across them (linear on screen, so the same in every pixel of the
-    // triangle) and they leave here together, before the derivative work.
-    float cfx = dFdx(rcaNyz.z), cfy = dFdy(rcaNyz.z);
-    if (dot(rcaSlotW, vec4(1.0)) > 0.5 && (rcaNyz.z < 0.5 || abs(cfx) + abs(cfy) > 1e-5)) discard;
-    // Derivatives first, in uniform control flow.
-    vec4 dWx = dFdx(rcaSlotW), dWy = dFdy(rcaSlotW);
-    vec4 dCx = dFdx(rcaSlotC), dCy = dFdy(rcaSlotC);
-    vec4 dXx = dFdx(rcaSlotX), dXy = dFdy(rcaSlotX);
-    vec4 dYx = dFdx(rcaSlotY), dYy = dFdy(rcaSlotY);
-    vec4 dZx = dFdx(rcaSlotZ), dZy = dFdy(rcaSlotZ);
-    if (dot(rcaSlotW, vec4(1.0)) > 0.5) {
-        // Test only.
-        #if defined(RCA_OVERDRAW) && !defined(OIT_ALPHA_ONLY)
-        fragColor = vec4(1.0 / 255.0); gl_FragDepth = gl_FragCoord.z; return;
-        #endif
+    // Raycast work only for triangles whose vertices took the Raycast path
+    // (rcaCamera.w, flat and the same on all three: one texture, and EMF-area
+    // faces never straddle). Everything else - other entities, trims, vanilla
+    // armor, EMF fallback models - goes straight to the normal path. The
+    // condition is constant per triangle, so the derivatives below stay in
+    // uniform control flow for the whole 2x2 quad.
+    if (rcaCamera.w > 0.5) {
+        // Faces stretched along with a carrier corner: the carrier flag varies
+        // across them (linear on screen, so the same in every pixel of the
+        // triangle) and they leave here together, before the derivative work.
+        float cfx = dFdx(rcaNyz.z), cfy = dFdy(rcaNyz.z);
+        if (dot(rcaSlotW, vec4(1.0)) > 0.5 && (rcaNyz.z < 0.5 || abs(cfx) + abs(cfy) > 1e-5)) discard;
+        // Derivatives first, in uniform control flow.
+        vec4 dWx = dFdx(rcaSlotW), dWy = dFdy(rcaSlotW);
+        vec4 dCx = dFdx(rcaSlotC), dCy = dFdy(rcaSlotC);
+        vec4 dXx = dFdx(rcaSlotX), dXy = dFdy(rcaSlotX);
+        vec4 dYx = dFdx(rcaSlotY), dYy = dFdy(rcaSlotY);
+        vec4 dZx = dFdx(rcaSlotZ), dZy = dFdy(rcaSlotZ);
+        if (dot(rcaSlotW, vec4(1.0)) > 0.5) {
+            // Test only.
+            #if defined(RCA_OVERDRAW) && !defined(OIT_ALPHA_ONLY)
+            fragColor = vec4(1.0 / 255.0); gl_FragDepth = gl_FragCoord.z; return;
+            #endif
 #if !defined(RCA_PROFILE_STAGE) || RCA_PROFILE_STAGE != 1
-        rca_fragment(dWx, dWy, dCx, dCy, dXx, dXy, dYx, dYy, dZx, dZy);
+            rca_fragment(dWx, dWy, dCx, dCy, dXx, dXy, dYx, dYy, dZx, dZy);
 #endif
-        return;
+            return;
+        }
     }
+#endif // RCA_ARMOR_PIPELINE
 
     vec4 color = texture(Sampler0, texCoord0);
 
@@ -565,5 +585,7 @@ void main() {
     #else
     fragColor = calculateFinalColor(color);
     #endif
+#ifdef RCA_ARMOR_PIPELINE
     gl_FragDepth = gl_FragCoord.z;   // every path must write depth
+#endif
 }

@@ -19,6 +19,14 @@
 #include <minecraft:sample_lightmap.glsl>
 #include <minecraft:raycast_armor.glsl>
 
+// Raycast runs only in the armor pipelines (ARMOR_CUTOUT_NO_CULL,
+// ARMOR_DECAL_CUTOUT_NO_CULL and WOLF_ARMOR_CRACKS all define these three).
+// Every other entity program compiles without Raycast and without the
+// gl_FragDepth write, so it keeps early depth testing.
+#if defined(ALPHA_CUTOUT) && defined(NO_OVERLAY) && defined(PER_FACE_LIGHTING)
+#define RCA_ARMOR_PIPELINE
+#endif
+
 layout(location = 0) in vec3 Position;
 layout(location = 1) in vec4 Color;
 layout(location = 2) in vec2 UV0;
@@ -107,19 +115,22 @@ void main() {
     rcaSlotZ = vec4(0.0);
     rcaProxyNx = vec4(Position, Normal.x);
     rcaNyz = vec3(Normal.yz, 0.0);
-    rcaCamera = vec4(0.0);
+    rcaCamera = vec4(0.0);   // .w = 1: this vertex took the Raycast path (flat; the fragment shader skips all Raycast work otherwise)
 
     // EMF fallback geometry (rca_emf.py) samples the "EMF area" of the same
     // texture: the 64x32 hat area, which no Raycast carrier uses. Leave it to
     // the normal path so EMF models draw as plain textured boxes.
-    bool rcaEmfArea = false;
+    bool rcaRaycast = false;
+#ifdef RCA_ARMOR_PIPELINE
     if (rca_is_marked(Sampler0)) {
         RcaHeader emfHeader = rca_header(Sampler0);
-        rcaEmfArea = emfHeader.piece == RCA_CHESTPLATE && UV0.y < 0.49
-                  && UV0.x > (emfHeader.baby ? 0.632 : 0.49);
+        bool rcaEmfArea = emfHeader.piece == RCA_CHESTPLATE && UV0.y < 0.49
+                       && UV0.x > (emfHeader.baby ? 0.632 : 0.49);
+        rcaRaycast = !rcaEmfArea;
     }
+#endif
 
-    if (rca_is_marked(Sampler0) && !rcaEmfArea) {
+    if (rcaRaycast) {
         RcaHeader header = rca_header(Sampler0);
 #ifdef RCA_SCALE_BOUND
         header.scaleBound = max(header.scaleBound, float(RCA_SCALE_BOUND));
@@ -152,10 +163,10 @@ void main() {
 #endif
         // Eye from the full matrix: view bobbing lives in ProjMat.
         if (ProjMat[3][3] == 1.0) {
-            rcaCamera = vec4((inverse(ModelViewMat) * vec4(0.0, 0.0, 0.0, 1.0)).xyz, 0.0);
+            rcaCamera = vec4((inverse(ModelViewMat) * vec4(0.0, 0.0, 0.0, 1.0)).xyz, 1.0);
         } else {
             vec4 eye = inverse(ProjMat * ModelViewMat) * vec4(0.0, 0.0, 1.0, 0.0);
-            rcaCamera = vec4(eye.xyz / eye.w, 0.0);
+            rcaCamera = vec4(eye.xyz / eye.w, 1.0);
         }
         // Carrier corners move to the window bound in their quadrant; other corners stay.
         int babyRegion = babyId > 0 ? rca_baby_region(babyId) : 0;
